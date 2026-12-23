@@ -1,0 +1,15 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Environment / secrets (never commit server keys)
+.env
+.env.*
+!.env.example
+
+# Logs & temp
+*.log
+node_modules/

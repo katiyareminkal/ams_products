@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMS Admin — Supabase Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../admin.css?v=2" />
+</head>
+<body>
+  <!-- SUPABASE AUTH LOGIN GATE -->
+  <section class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M12 22V12M21 7L12 12M3 7L12 12" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <div>
+          <strong>AMS Admin</strong>
+          <small>Powered by Supabase Auth</small>
+        </div>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="field">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" class="input" type="email" required placeholder="Enter admin email" autocomplete="username" />
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="loginPassword">Password</label>
+            <button type="button" class="text-link-btn" id="forgotPasswordBtn">Forgot password?</button>
+          </div>
+          <div class="password-wrap">
+            <input id="loginPassword" class="input" type="password" required placeholder="Enter password" autocomplete="current-password" />
+            <button type="button" class="pw-toggle" id="togglePasswordBtn" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <p class="login-error" id="loginError" hidden></p>
+        <p class="login-success" id="loginSuccess" hidden></p>
+        <button type="submit" class="btn btn-primary btn-lg btn-block" id="loginSubmitBtn">Sign In</button>
+      </form>
+
+      <!-- Forgot Password View -->
+      <form id="resetRequestForm" class="login-form" hidden>
+        <div class="field">
+          <label for="resetEmail">Registered Admin Email</label>
+          <input id="resetEmail" class="input" type="email" required placeholder="Enter your admin email" autocomplete="email" />
+        </div>
+        <p class="login-error" id="resetError" hidden></p>
+        <p class="login-success" id="resetSuccess" hidden></p>
+        <button type="submit" class="btn btn-primary btn-lg btn-block" id="sendResetBtn">Send Reset Link</button>
+        <button type="button" class="btn btn-ghost btn-block" id="backToLoginBtn">&larr; Back to Sign In</button>
+      </form>
+
+      <!-- Set New Password View (after clicking emailed recovery link) -->
+      <form id="newPasswordForm" class="login-form" hidden>
+        <p class="muted" style="font-size:0.84rem;">Choose a new strong password for your admin account.</p>
+        <div class="field">
+          <label for="newPassInput">New Password</label>
+          <input id="newPassInput" class="input" type="password" minlength="6" required placeholder="Minimum 6 characters" />
+        </div>
+        <div class="field">
+          <label for="newPassConfirm">Confirm Password</label>
+          <input id="newPassConfirm" class="input" type="password" minlength="6" required placeholder="Repeat new password" />
+        </div>
+        <p class="login-error" id="newPassError" hidden></p>
+        <button type="submit" class="btn btn-primary btn-lg btn-block" id="saveNewPassBtn">Update Password</button>
+      </form>
+
+      <div class="login-hint" id="configNotice">
+        <strong>Authorized account:</strong> <code id="maskedAdminEmail">mi************@gmail.com</code>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN WORKSPACE -->
+  <div class="admin-shell" id="adminShell" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M12 22V12M21 7L12 12M3 7L12 12" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <div>
+          <strong>AMS Admin</strong>
+          <small id="signedInEmail">Supabase Live</small>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="Admin sections">
+        <button class="side-link active" data-tab="products">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+          Products
+          <span class="nav-badge" id="navProductsCount">0</span>
+        </button>
+        <button class="side-link" data-tab="orders">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+          Orders
+          <span class="nav-badge" id="navOrdersCount">0</span>
+        </button>
+        <button class="side-link" data-tab="payments">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+          Payment Methods
+        </button>
+        <button class="side-link" data-tab="settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          Store Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-status">
+          <span class="dot"></span>
+          <span>Connected to Supabase</span>
+        </div>
+        <a href="../" target="_blank" class="btn btn-secondary btn-block">View Storefront &#8599;</a>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <button class="btn btn-ghost btn-sm" id="refreshBtn">Refresh</button>
+          <button class="btn btn-danger-outline btn-sm" id="logoutBtn">Logout</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Products Manager</h1>
+          <p id="pageSubtitle">Stored directly in Supabase Database &amp; Storage — zero localStorage.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-primary" id="newProductBtn">+ Add Product</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: PRODUCTS -->
+      <section class="tab-panel active" id="tab-products">
+        <div class="kpi-grid">
+          <div class="kpi-card"><span>Total Products</span><strong id="kpiTotal">0</strong></div>
+          <div class="kpi-card"><span>Published</span><strong id="kpiPublished">0</strong></div>
+          <div class="kpi-card"><span>Total Orders</span><strong id="kpiOrders">0</strong></div>
+          <div class="kpi-card"><span>Total Revenue</span><strong id="kpiRevenue">$0</strong></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="table-toolbar">
+            <input type="search" id="adminSearch" class="input" placeholder="Search products..." />
+            <select id="adminCatFilter" class="input select"><option value="all">All Categories</option></select>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Version</th>
+                  <th>Price</th>
+                  <th>Media</th>
+                  <th>Deliverable</th>
+                  <th>Featured</th>
+                  <th class="right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="table-empty" id="tableEmpty" hidden>No products yet. Click "+ Add Product" to create your first item.</div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ORDERS -->
+      <section class="tab-panel" id="tab-orders">
+        <div class="panel-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Customer Email</th>
+                  <th>Product</th>
+                  <th>Provider</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Downloads</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody"></tbody>
+            </table>
+          </div>
+          <div class="table-empty" id="ordersEmpty" hidden>No orders recorded yet. Orders appear automatically when your payment webhook fires.</div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PAYMENT METHODS -->
+      <section class="tab-panel" id="tab-payments">
+        <form id="paymentsForm" class="panel-card form-card">
+          <h2>Payment Method Integrations</h2>
+          <p class="muted">Saved directly to <code>public.payment_providers</code> in Supabase. Keep secret API keys inside Supabase Edge Function secrets.</p>
+          <div id="paymentProvidersGrid" class="provider-cards" style="margin-top:16px;"></div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Payment Methods</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 4: STORE SETTINGS -->
+      <section class="tab-panel" id="tab-settings">
+        <form id="settingsForm" class="panel-card form-card">
+          <h2>Store Settings &amp; Categories</h2>
+          <p class="muted">Stored in <code>public.store_settings</code> and <code>public.categories</code>.</p>
+          <div class="form-grid" style="margin-top:14px;">
+            <div class="field"><label for="setBrandName">Brand Name</label><input id="setBrandName" class="input" type="text" required /></div>
+            <div class="field"><label for="setTagline">Tagline</label><input id="setTagline" class="input" type="text" /></div>
+            <div class="field full"><label for="setAnnouncement">Announcement Bar</label><input id="setAnnouncement" class="input" type="text" /></div>
+            <div class="field"><label for="setEmail">Contact Email</label><input id="setEmail" class="input" type="email" /></div>
+            <div class="field"><label for="setTrending">Trending Tags (comma-separated)</label><input id="setTrending" class="input" type="text" /></div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Store Settings</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- PRODUCT EDITOR MODAL -->
+  <div class="modal-backdrop" id="editorBackdrop" hidden>
+    <div class="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+      <div class="editor-header">
+        <div>
+          <h2 id="editorTitle">Add New Product</h2>
+          <p class="muted">Uploads go straight to Supabase Storage (public media &amp; private .zip bucket).</p>
+        </div>
+        <button class="icon-close" id="closeEditorBtn" aria-label="Close editor">&times;</button>
+      </div>
+
+      <form id="productForm" class="editor-body">
+        <input type="hidden" id="prodUuid" />
+
+        <div class="editor-section">
+          <h3>Basic Information</h3>
+          <div class="form-grid">
+            <div class="field full"><label for="prodName">Full Product Name *</label><input id="prodName" class="input" type="text" required /></div>
+            <div class="field"><label for="prodShortTitle">Short Title</label><input id="prodShortTitle" class="input" type="text" /></div>
+            <div class="field"><label for="prodSlug">URL Slug *</label><input id="prodSlug" class="input mono" type="text" required /></div>
+            <div class="field"><label for="prodCategory">Category *</label><select id="prodCategory" class="input select" required></select></div>
+            <div class="field">
+              <label for="prodBadge">Badge</label>
+              <select id="prodBadge" class="input select">
+                <option value="">None</option>
+                <option value="New|new">New</option>
+                <option value="Bestseller|hot">Bestseller</option>
+                <option value="Featured|featured">Featured</option>
+                <option value="Updated|updated">Updated</option>
+                <option value="Deal|deal">Deal</option>
+                <option value="Free|free">Free</option>
+              </select>
+            </div>
+            <div class="field"><label class="checkbox-label"><input id="prodFeatured" type="checkbox" /> Featured Flagship Spotlight</label></div>
+            <div class="field"><label class="checkbox-label"><input id="prodPublished" type="checkbox" checked /> Published (visible on storefront)</label></div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <h3>Pricing, Payment &amp; Demo Links</h3>
+          <div class="form-grid three">
+            <div class="field"><label for="prodPrice">Price (USD) *</label><input id="prodPrice" class="input" type="number" min="0" step="0.01" required /></div>
+            <div class="field"><label for="prodOriginalPrice">Original Price</label><input id="prodOriginalPrice" class="input" type="number" min="0" step="0.01" /></div>
+            <div class="field">
+              <label for="prodPaymentProvider">Payment Gateway</label>
+              <select id="prodPaymentProvider" class="input select">
+                <option value="">Store Default</option>
+                <option value="lemonsqueezy">Lemon Squeezy</option>
+                <option value="stripe">Stripe</option>
+                <option value="razorpay">Razorpay</option>
+                <option value="gumroad">Gumroad</option>
+                <option value="dodo">Dodo Payments</option>
+                <option value="custom">Custom URL</option>
+              </select>
+            </div>
+            <div class="field span-2"><label for="prodBuyUrl">Checkout / Buy URL *</label><input id="prodBuyUrl" class="input" type="url" required placeholder="https://..." /></div>
+            <div class="field"><label for="prodDocsUrl">Docs URL</label><input id="prodDocsUrl" class="input" type="url" /></div>
+            <div class="field full"><label for="prodDemoUrl">Live Demo URL *</label><input id="prodDemoUrl" class="input" type="url" required placeholder="https://..." /></div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <h3>Private Downloadable Product File (.zip)</h3>
+          <p class="muted" style="margin-bottom:10px;">Uploaded to the private <code>product-files</code> bucket. Buyers can only download via short-lived signed URL after payment.</p>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="prodDownloadPath">Private Storage Path</label>
+              <input id="prodDownloadPath" class="input mono" type="text" readonly placeholder="Upload a .zip file below..." />
+            </div>
+            <div class="field full">
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer; width:fit-content;">
+                Upload Product .zip to Private Bucket
+                <input type="file" id="prodZipUpload" accept=".zip,.rar,.7z,.tar.gz" hidden />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <h3>Cover Thumbnail (Supabase Storage)</h3>
+          <div class="media-editor">
+            <div class="media-preview" id="mediaPreviewBox"><img id="mediaPreviewImg" alt="" /><span>No image</span></div>
+            <div class="media-controls">
+              <div class="field"><label for="prodThumbnail">Thumbnail URL *</label><input id="prodThumbnail" class="input" type="text" required /></div>
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer; width:fit-content;">
+                Upload Cover Image
+                <input type="file" id="prodImageUpload" accept="image/*" hidden />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <h3>Video Demo (Upload MP4/WebM or YouTube / Vimeo / Loom URL)</h3>
+          <div class="media-editor">
+            <div class="media-preview" id="videoPreviewBox">
+              <video id="videoPreviewEl" controls muted playsinline style="display:none; width:100%; height:100%; object-fit:cover;"></video>
+              <span id="videoPlaceholder">No video demo</span>
+            </div>
+            <div class="media-controls">
+              <div class="field"><label for="prodDemoVideo">Video URL</label><input id="prodDemoVideo" class="input" type="text" placeholder="https://youtu.be/... or uploaded URL" /></div>
+              <div class="btn-row">
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                  Upload Video to Storage
+                  <input type="file" id="prodVideoUpload" accept="video/mp4,video/webm,video/quicktime" hidden />
+                </label>
+                <button type="button" class="btn btn-ghost btn-sm" id="clearVideoBtn">Remove</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <div class="section-row">
+            <div><h3>Screenshots Gallery</h3><p class="muted">Multiple images uploaded directly to Supabase Storage.</p></div>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              + Upload Screenshots
+              <input type="file" id="screenshotsUpload" accept="image/*" multiple hidden />
+            </label>
+          </div>
+          <div class="inline-add-row">
+            <input id="screenshotUrlInput" class="input" type="text" placeholder="Or paste screenshot URL..." />
+            <button type="button" class="btn btn-secondary" id="addScreenshotUrlBtn">Add URL</button>
+          </div>
+          <div id="screenshotsList" class="screenshots-grid"></div>
+        </div>
+
+        <div class="editor-section">
+          <h3>Description &amp; Inline Images</h3>
+          <div class="field"><label for="prodTagline">Short Tagline *</label><input id="prodTagline" class="input" type="text" required /></div>
+          <div class="field" style="margin-top:12px;">
+            <label>Full Description (upload &amp; insert images anywhere at cursor)</label>
+            <div class="rich-toolbar">
+              <button type="button" class="rt-btn" data-rt="bold"><strong>B</strong></button>
+              <button type="button" class="rt-btn" data-rt="heading">H3</button>
+              <button type="button" class="rt-btn" data-rt="list">&#8226; List</button>
+              <button type="button" class="rt-btn" data-rt="link">Link</button>
+              <label class="rt-btn rt-image-btn">
+                &#128247; Insert Image
+                <input type="file" id="inlineImageUpload" accept="image/*" hidden />
+              </label>
+              <button type="button" class="rt-btn rt-preview-toggle" id="toggleDescPreviewBtn">Preview</button>
+            </div>
+            <textarea id="prodDescription" class="input textarea mono" rows="7"></textarea>
+            <div id="descPreviewBox" class="desc-preview-box" hidden></div>
+          </div>
+          <div class="form-grid" style="margin-top:12px;">
+            <div class="field full"><label for="prodFeatures">Key Features (one per line)</label><textarea id="prodFeatures" class="input textarea" rows="3"></textarea></div>
+            <div class="field"><label for="prodStack">Tech Stack (comma-separated)</label><input id="prodStack" class="input" type="text" /></div>
+            <div class="field"><label for="prodCompatibility">Compatibility (comma-separated)</label><input id="prodCompatibility" class="input" type="text" /></div>
+            <div class="field full"><label for="prodTags">Tags (comma-separated)</label><input id="prodTags" class="input" type="text" /></div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <h3>Version &amp; Stats</h3>
+          <div class="form-grid three">
+            <div class="field"><label for="prodVersion">Version *</label><input id="prodVersion" class="input mono" type="text" required placeholder="v1.0.0" /></div>
+            <div class="field"><label for="prodUpdatedAt">Updated Label</label><input id="prodUpdatedAt" class="input" type="text" /></div>
+            <div class="field"><label for="prodReleaseDate">Release Date</label><input id="prodReleaseDate" class="input" type="date" /></div>
+            <div class="field"><label for="prodFileSize">Package Size</label><input id="prodFileSize" class="input" type="text" /></div>
+            <div class="field"><label for="prodSales">Sales / Downloads</label><input id="prodSales" class="input" type="number" min="0" value="0" /></div>
+            <div class="field"><label for="prodRating">Rating (0–5)</label><input id="prodRating" class="input" type="number" min="0" max="5" step="0.1" value="5.0" /></div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <div class="section-row">
+            <h3>Version Changelog</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="addChangelogBtn">+ Add Entry</button>
+          </div>
+          <div id="changelogEditor" class="changelog-editor"></div>
+        </div>
+
+        <div class="editor-footer">
+          <button type="button" class="btn btn-secondary" id="cancelEditorBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-lg" id="saveProductBtn">Save to Supabase</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../config/supabase.js"></script>
+  <script src="admin.js?v=5"></script>
+</body>
+</html>
